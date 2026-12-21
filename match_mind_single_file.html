@@ -1,0 +1,1491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#08080a">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon-512.svg">
+  <link rel="icon" type="image/svg+xml" href="icon-512.svg">
+  <title>Match Mind</title>
+  <style>
+    :root {
+      --bg: #08080a;
+      --card: #131317;
+      --card2: #1b1b21;
+      --border: #2a2a32;
+      --primary: #0a84ff;
+      --green: #30d158;
+      --red: #ff453a;
+      --yellow: #ffd60a;
+      --text: #f5f5f7;
+      --muted: #9898a2;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 0;
+      background: var(--bg);
+    }
+
+    .app {
+      width: 100%;
+      max-width: 440px;
+      height: 100dvh;
+      max-height: 100dvh;
+      background: var(--card);
+      border: none;
+      border-radius: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    @media (min-width: 520px) {
+      body { padding: 16px; }
+      .app {
+        height: 760px;
+        max-height: calc(100vh - 32px);
+        border: 1px solid var(--border);
+        border-radius: 28px;
+        box-shadow: 0 28px 80px rgba(0, 0, 0, 0.78);
+      }
+    }
+
+    .screen {
+      display: none;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+      padding: 18px 18px 10px;
+    }
+    .screen.active { display: flex; }
+
+    .header { text-align: center; margin-bottom: 12px; flex-shrink: 0; }
+    .header h1 { font-size: 21px; font-weight: 700; letter-spacing: -0.3px; }
+    .header p { font-size: 12px; color: var(--muted); margin-top: 3px; }
+
+    .scroll { flex: 1; min-height: 0; overflow-y: auto; padding-right: 2px; }
+    .scroll::-webkit-scrollbar { width: 4px; }
+    .scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    .card {
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px;
+      margin-bottom: 10px;
+    }
+
+    .card-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      margin-bottom: 6px;
+    }
+
+    .card-value { font-size: 15px; font-weight: 600; line-height: 1.35; }
+
+    .badge {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .badge-ai { background: rgba(10, 132, 255, 0.16); color: #6ab4ff; }
+    .badge-green { background: rgba(48, 209, 88, 0.16); color: var(--green); }
+    .badge-yellow { background: rgba(255, 214, 10, 0.16); color: var(--yellow); }
+
+    button {
+      width: 100%;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 14px;
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 8px;
+      transition: opacity 0.15s, transform 0.08s;
+    }
+    button.secondary { background: #23232b; color: var(--text); border: 1px solid var(--border); }
+    button.green { background: var(--green); color: #061409; }
+    button.danger { background: rgba(255, 69, 58, 0.16); color: #ff8a84; border: 1px solid rgba(255, 69, 58, 0.35); }
+    button.small-btn { width: auto; padding: 7px 11px; font-size: 12px; margin-top: 6px; border-radius: 9px; }
+    button.chip {
+      width: auto;
+      padding: 6px 10px;
+      font-size: 11px;
+      margin-top: 0;
+      border-radius: 999px;
+      background: #25252e;
+      color: var(--text);
+      border: 1px solid var(--border);
+      font-weight: 500;
+    }
+    button:active:not(:disabled) { transform: scale(0.98); opacity: 0.9; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .row-actions { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 4px; }
+    .stat-pill { background: #121216; border: 1px solid var(--border); border-radius: 10px; padding: 8px 6px; text-align: center; }
+    .stat-pill .num { font-size: 17px; font-weight: 700; }
+    .stat-pill .lbl { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+    .weakness-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .tag {
+      display: inline-flex; align-items: center; gap: 5px; font-size: 11px;
+      background: rgba(255, 69, 58, 0.14); color: #ff8a84;
+      border: 1px solid rgba(255, 69, 58, 0.3); border-radius: 999px; padding: 3px 9px;
+    }
+    .tag button { width: auto; background: none; border: none; color: #ff8a84; padding: 0; margin: 0; font-size: 13px; line-height: 1; }
+
+    .week-strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-top: 8px; }
+    .day-cell {
+      background: #121216; border: 1px solid var(--border); border-radius: 8px;
+      padding: 6px 2px; text-align: center; font-size: 10px; color: var(--muted);
+    }
+    .day-cell.done { background: rgba(48, 209, 88, 0.16); border-color: var(--green); color: var(--green); font-weight: 700; }
+    .day-cell.today { border-color: var(--primary); }
+
+    #pitchWrap {
+      background: #0d2614; border: 1px solid #1e4d2b; border-radius: 12px;
+      overflow: hidden; margin-bottom: 10px; position: relative; height: 132px; flex-shrink: 0;
+    }
+    #pitch { width: 100%; height: 100%; display: block; }
+    .pitch-tag {
+      position: absolute; top: 6px; left: 8px; font-size: 10px; font-weight: 600;
+      background: rgba(0, 0, 0, 0.68); color: #ffffff; padding: 2px 7px; border-radius: 999px;
+    }
+
+    .scenario-box {
+      background: var(--card2); border: 1px solid var(--border); border-radius: 13px;
+      padding: 13px; font-size: 13.5px; line-height: 1.45; margin-bottom: 8px;
+    }
+
+    .timer-bar { height: 5px; background: var(--border); border-radius: 999px; margin-bottom: 8px; overflow: hidden; }
+    .timer-fill { height: 100%; background: var(--primary); width: 100%; transition: width 0.1s linear, background-color 0.2s; }
+
+    .choice-btn {
+      background: var(--card2); border: 1px solid var(--border); text-align: left;
+      padding: 12px 13px; font-size: 13.5px; line-height: 1.35; margin-top: 7px;
+    }
+    .choice-btn.correct { background: rgba(48, 209, 88, 0.16); border-color: var(--green); color: #fff; }
+    .choice-btn.wrong { background: rgba(255, 69, 58, 0.16); border-color: var(--red); color: #fff; }
+
+    .explanation {
+      background: #141923; border-radius: 11px; padding: 10px 12px; font-size: 12.5px;
+      line-height: 1.42; margin-top: 9px; border-left: 3px solid var(--primary); display: none;
+    }
+    .score-line { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+
+    .habit-big { font-size: 17px; font-weight: 700; text-align: center; margin: 6px 0 4px; }
+    .habit-desc { font-size: 12.5px; color: var(--muted); text-align: center; line-height: 1.4; margin-bottom: 8px; }
+    .mindset-box {
+      background: rgba(10, 132, 255, 0.08); border: 1px solid rgba(10, 132, 255, 0.35);
+      border-radius: 12px; padding: 12px; margin-bottom: 10px; font-size: 13px; line-height: 1.45;
+    }
+    .note-item { background: #121216; border: 1px solid var(--border); border-radius: 9px; padding: 8px 10px; font-size: 12px; margin-top: 6px; }
+    .note-item span { display: block; font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+    .form-group { margin-bottom: 9px; }
+    .form-group label { display: block; font-size: 11.5px; color: var(--muted); margin-bottom: 4px; font-weight: 500; }
+    select, input[type="text"] {
+      width: 100%; padding: 10px 11px; background: #121216; border: 1px solid var(--border);
+      border-radius: 10px; color: var(--text); font-size: 13.5px; outline: none;
+    }
+    select:focus, input[type="text"]:focus { border-color: var(--primary); }
+
+    .coach-cues {
+      background: rgba(10, 132, 255, 0.08); border: 1px solid rgba(10, 132, 255, 0.35);
+      border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; flex-shrink: 0;
+    }
+    .cue-item { font-size: 12px; line-height: 1.4; color: var(--text); margin-top: 4px; }
+    .cue-item strong { color: var(--yellow); }
+
+    .cam-card {
+      background: #101014; border: 1px solid var(--border); border-radius: 12px;
+      padding: 9px; margin-bottom: 8px; flex-shrink: 0;
+    }
+    .cam-wrap {
+      position: relative; width: 100%; height: 150px; background: #070709;
+      border-radius: 9px; overflow: hidden; margin-bottom: 7px; border: 1px solid var(--border);
+    }
+    #camVideo { width: 100%; height: 100%; object-fit: cover; display: block; }
+    #camCanvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .cam-hud {
+      position: absolute; top: 6px; left: 6px; right: 6px;
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 10px; font-weight: 600; pointer-events: none;
+    }
+    .cam-pill { background: rgba(0,0,0,0.72); color: #fff; padding: 2px 7px; border-radius: 999px; }
+    .cam-feedback { font-size: 11.5px; color: var(--yellow); line-height: 1.35; margin-bottom: 6px; min-height: 16px; }
+
+    .session-output {
+      background: #121216; border: 1px solid var(--border); border-radius: 13px;
+      padding: 13px; font-size: 12.5px; line-height: 1.5; white-space: pre-wrap;
+      flex: 1; overflow-y: auto; min-height: 90px;
+    }
+    .session-timer-bar {
+      background: #121216; border: 1px solid var(--border); border-radius: 12px;
+      padding: 9px 12px; margin-bottom: 8px; display: flex; justify-content: space-between;
+      align-items: center; flex-shrink: 0;
+    }
+    .session-timer-val { font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--green); }
+
+    .chat-log {
+      flex: 1; min-height: 0; overflow-y: auto; background: #121216;
+      border: 1px solid var(--border); border-radius: 12px; padding: 11px;
+      margin-bottom: 8px; display: flex; flex-direction: column; gap: 7px;
+    }
+    .bubble { font-size: 12.8px; line-height: 1.42; padding: 8px 11px; border-radius: 12px; max-width: 88%; word-wrap: break-word; }
+    .bubble.ai { background: #23232a; color: var(--text); align-self: flex-start; border-bottom-left-radius: 4px; }
+    .bubble.user { background: rgba(10, 132, 255, 0.24); border: 1px solid rgba(10, 132, 255, 0.45); align-self: flex-end; border-bottom-right-radius: 4px; }
+
+    .quick-chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; flex-shrink: 0; }
+    .quick-chips::-webkit-scrollbar { display: none; }
+    .chat-input-row { display: flex; gap: 6px; flex-shrink: 0; }
+    .chat-input-row input { flex: 1; }
+    .chat-input-row button { width: auto; margin: 0; padding: 10px 14px; }
+
+    .bottom-nav {
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      border-top: 1px solid var(--border); background: #111115; flex-shrink: 0;
+    }
+    .nav-item {
+      padding: 9px 4px 10px; text-align: center; font-size: 10.5px;
+      color: var(--muted); cursor: pointer; user-select: none; border-top: 2px solid transparent;
+    }
+    .nav-item.active { color: var(--primary); font-weight: 600; border-top-color: var(--primary); }
+    .nav-item .ico { font-size: 15px; display: block; margin-bottom: 2px; font-weight: 700; }
+
+    #toast {
+      position: absolute; bottom: 66px; left: 50%; transform: translateX(-50%) translateY(12px);
+      background: rgba(28, 28, 36, 0.96); border: 1px solid var(--border); color: #fff;
+      font-size: 12px; font-weight: 500; padding: 8px 14px; border-radius: 999px;
+      opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s;
+      z-index: 50; white-space: nowrap; max-width: 92%; overflow: hidden; text-overflow: ellipsis;
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .big-score { font-size: 44px; font-weight: 700; text-align: center; margin: 6px 0; }
+    .result-label { text-align: center; font-size: 13px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="app">
+
+    <!-- HOME -->
+    <div id="home" class="screen active">
+      <div class="header">
+        <h1>Match Mind</h1>
+        <p>Train your football brain, habits &amp; sessions</p>
+      </div>
+      <div class="scroll">
+        <div class="card">
+          <div class="card-title">
+            <span>Today's Habit</span>
+            <span class="badge badge-ai" id="habitSourceBadge">AI Adapted</span>
+          </div>
+          <div class="card-value" id="homeHabit">Scanning before every touch</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:4px;" id="homeHabitStatus">Not logged yet today</div>
+          <div class="row-actions">
+            <button class="small-btn" onclick="aiAdaptHabit()">AI Adapt</button>
+            <button class="small-btn secondary" onclick="showScreen('habit')">Edit / Mindset</button>
+            <button class="small-btn green" onclick="markHabitDone()">Log Done</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>Progress &amp; Memory</span>
+            <span class="badge badge-green" id="homeStreakBadge">0 day streak</span>
+          </div>
+          <div class="stats-grid">
+            <div class="stat-pill"><div class="num" id="statAccuracy">-</div><div class="lbl">Decision IQ</div></div>
+            <div class="stat-pill"><div class="num" id="statDecisions">0</div><div class="lbl">Rounds</div></div>
+            <div class="stat-pill"><div class="num" id="statSessions">0</div><div class="lbl">Sessions</div></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>Saved Weaknesses</span>
+            <button class="chip" onclick="clearWeaknesses()">Clear</button>
+          </div>
+          <div class="weakness-tags" id="homeWeaknesses"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>Latest AI Mindset Prompt</span>
+            <button class="chip" onclick="aiChangeMindset()">Swap</button>
+          </div>
+          <div style="font-size:12.5px;line-height:1.42;" id="homeMindset"></div>
+        </div>
+
+        <div class="row-actions" style="margin-bottom:6px;">
+          <button onclick="showScreen('decision')" style="flex:1;">Start Decision Trainer</button>
+          <button class="secondary" onclick="showScreen('session')" style="flex:1;">Build Field Session</button>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>Data &amp; Backup</span></div>
+          <div class="row-actions">
+            <button class="small-btn secondary" style="flex:1;margin-top:2px;" onclick="exportMemory()">Export Backup</button>
+            <button class="small-btn danger" style="flex:1;margin-top:2px;" onclick="resetAllData()">Reset App</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>Easy App &amp; Play Store Steps</span></div>
+          <div style="font-size:12px;line-height:1.5;color:var(--muted);">
+            1. Keep <strong>index.html</strong>, <strong>manifest.json</strong>, <strong>sw.js</strong>, and <strong>icon-512.svg</strong> together in one folder.<br>
+            2. Drop that folder on Netlify Drop to get your <strong>https://</strong> link.<br>
+            3. Paste your live <strong>https://</strong> link into PWABuilder.com to build your Android <strong>.aab</strong> file for Google Play.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DECISION TRAINER -->
+    <div id="decision" class="screen">
+      <div class="header">
+        <h1>Decision Trainer</h1>
+        <p>Fresh scenarios + tactical pitch view</p>
+      </div>
+
+      <div id="decisionStart" class="scroll">
+        <div class="card">
+          <div class="card-title">
+            <span>Adaptive Generator</span>
+            <span class="badge badge-yellow" id="deckCountBadge">0 Custom</span>
+          </div>
+          <div style="font-size:12.5px;line-height:1.45;color:var(--muted);">
+            Every round builds a fresh 8-scenario deck mixing live tactical variations tailored to your saved weaknesses and custom topics.
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Target Topic (optional)</label>
+          <input type="text" id="customScenarioTopic" placeholder="e.g. pressing traps, switching play, final third">
+        </div>
+        <div class="row-actions" style="margin-bottom:4px;">
+          <div class="form-group" style="flex:1;margin:0;">
+            <label>Position Lens</label>
+            <select id="decisionPos">
+              <option value="all">All Positions</option>
+              <option value="midfielder">Midfielder</option>
+              <option value="winger">Winger</option>
+              <option value="striker">Striker</option>
+              <option value="defender">Defender / Fullback</option>
+            </select>
+          </div>
+          <div class="form-group" style="flex:1;margin:0;">
+            <label>Timer Speed</label>
+            <select id="decisionTimer">
+              <option value="12">12s (Calm)</option>
+              <option value="8" selected>8s (Match)</option>
+              <option value="5">5s (Elite)</option>
+            </select>
+          </div>
+        </div>
+        <button onclick="startDecision()">Start Fresh Round (8)</button>
+        <button class="secondary" onclick="aiGenerateExtraScenario()">Generate &amp; Save Custom Scenario</button>
+      </div>
+
+      <div id="decisionPlay" style="display:none;flex-direction:column;flex:1;min-height:0;">
+        <div class="score-line">
+          <span>Q <strong id="qNum">1</strong> / <strong id="qTotal">8</strong></span>
+          <span class="badge badge-ai" id="scenarioTagBadge">tactics</span>
+          <span>Score: <strong id="dScore">0</strong></span>
+        </div>
+        <div class="timer-bar"><div class="timer-fill" id="timerFill"></div></div>
+        <div id="pitchWrap">
+          <canvas id="pitch" width="340" height="132"></canvas>
+          <div class="pitch-tag" id="pitchLabel">Tactical View</div>
+        </div>
+        <div class="scroll">
+          <div class="scenario-box" id="scenarioText"></div>
+          <button class="choice-btn" id="choice0" onclick="choose(0)"></button>
+          <button class="choice-btn" id="choice1" onclick="choose(1)"></button>
+          <div class="explanation" id="explanation"></div>
+          <button id="nextBtn" class="green" style="display:none;margin-top:10px;" onclick="nextQuestion()">Next Scenario</button>
+        </div>
+      </div>
+
+      <div id="decisionResult" style="display:none;flex-direction:column;flex:1;justify-content:center;">
+        <div class="result-label">Round Decision Score</div>
+        <div class="big-score" id="finalScore">0 / 8</div>
+        <div class="card" style="text-align:center;">
+          <div id="resultMessage" style="font-size:13.5px;line-height:1.45;"></div>
+        </div>
+        <button class="green" onclick="startDecision()">Play Another Fresh Round</button>
+        <button class="secondary" onclick="resetDecisionView()">Adjust Settings</button>
+      </div>
+    </div>
+
+    <!-- HABIT & MINDSET -->
+    <div id="habit" class="screen">
+      <div class="header">
+        <h1>Habit &amp; Mindset</h1>
+        <p>Manual control + AI adaptation</p>
+      </div>
+      <div class="scroll">
+        <div class="card" style="text-align:center;">
+          <div class="card-title">
+            <span>Today's Habit</span>
+            <span class="badge badge-ai" id="habitTabBadge">AI Adapted</span>
+          </div>
+          <div class="habit-big" id="habitTitle">Scanning before every touch</div>
+          <div class="habit-desc" id="habitDesc"></div>
+          <div class="row-actions" style="justify-content:center;">
+            <button class="small-btn" onclick="aiAdaptHabit()">AI Swap Habit</button>
+            <button class="small-btn secondary" onclick="toggleManualHabit()">Manual Edit</button>
+          </div>
+          <div id="manualHabitBox" style="display:none;margin-top:8px;text-align:left;">
+            <input type="text" id="manualHabitInput" placeholder="Write your habit for today..." onkeydown="if(event.key==='Enter')saveManualHabit()">
+            <button class="small-btn green" onclick="saveManualHabit()">Save Manual Habit</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>Last 7 Days</span>
+            <span class="badge badge-green" id="habitStreakCount">0 days</span>
+          </div>
+          <div class="week-strip" id="weekStrip"></div>
+          <div style="font-size:11.5px;color:var(--muted);margin-top:6px;" id="habitLogSummary">No check-ins logged yet.</div>
+        </div>
+
+        <div class="mindset-box">
+          <div class="card-title">
+            <span>AI Mindset &amp; Reflection</span>
+            <button class="chip" onclick="aiChangeMindset()">New Question</button>
+          </div>
+          <div id="mindsetPrompt" style="margin-top:6px;"></div>
+          <div id="mindsetQuestion" style="margin-top:8px;color:var(--yellow);font-weight:600;"></div>
+          <input type="text" id="mindsetAnswer" placeholder="Write your answer to train AI memory..." style="margin-top:8px;" onkeydown="if(event.key==='Enter')submitMindsetAnswer()">
+          <button class="small-btn" onclick="submitMindsetAnswer()">Save Answer to Memory</button>
+        </div>
+
+        <div class="card">
+          <div class="card-title">How to Apply on the Field</div>
+          <div id="habitApply" style="font-size:12.5px;line-height:1.48;color:var(--muted);"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>Recent Mindset Notes</span></div>
+          <div id="mindsetNotesList"></div>
+        </div>
+
+        <button class="green" onclick="markHabitDone()">I Trained This Today</button>
+      </div>
+    </div>
+
+    <!-- SESSION BUILDER & AI COACH -->
+    <div id="session" class="screen">
+      <div class="header">
+        <h1>Session &amp; AI Coach</h1>
+        <p>Adaptive field plans + coach chat</p>
+      </div>
+
+      <div class="row-actions" style="margin-bottom:8px;flex-shrink:0;">
+        <button class="small-btn" id="tabBuilderBtn" style="flex:1;margin-top:0;" onclick="switchSessionTab('builder')">Session Builder</button>
+        <button class="small-btn secondary" id="tabCoachBtn" style="flex:1;margin-top:0;" onclick="switchSessionTab('coach')">AI Coach Chat</button>
+      </div>
+
+      <div class="scroll" id="sessionForm">
+        <div class="form-group">
+          <label>Main Focus</label>
+          <select id="sessionSkill">
+            <option value="scanning">Scanning &amp; Awareness</option>
+            <option value="firsttouch">First Touch</option>
+            <option value="dribbling">Dribbling under pressure</option>
+            <option value="passing">Passing &amp; Combination play</option>
+            <option value="finishing">Finishing</option>
+            <option value="decision">Decision making</option>
+            <option value="physical">Speed &amp; Agility</option>
+          </select>
+        </div>
+        <div class="row-actions" style="margin-bottom:2px;">
+          <div class="form-group" style="flex:1;">
+            <label>Position</label>
+            <select id="sessionPos">
+              <option value="midfielder">Midfielder</option>
+              <option value="winger">Winger</option>
+              <option value="striker">Striker</option>
+              <option value="fullback">Fullback</option>
+              <option value="centerback">Center Back</option>
+              <option value="any">Any Position</option>
+            </select>
+          </div>
+          <div class="form-group" style="flex:1;">
+            <label>Length</label>
+            <select id="sessionTime">
+              <option value="30">30 min</option>
+              <option value="45" selected>45 min</option>
+              <option value="60">60 min</option>
+              <option value="90">90 min</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Current Weakness (auto-fills from memory if blank)</label>
+          <input type="text" id="sessionWeak" placeholder="e.g. lose the ball under pressure">
+        </div>
+        <button onclick="buildSession()">Build Adaptive Session</button>
+        <button class="secondary" onclick="showLastSession()">View Last Saved Session</button>
+      </div>
+
+      <div id="sessionResult" style="display:none;flex-direction:column;flex:1;min-height:0;">
+        <div class="session-timer-bar">
+          <div>
+            <div style="font-size:10px;color:var(--muted);text-transform:uppercase;">Pre-Training &amp; Live Timer</div>
+            <div class="session-timer-val" id="sessionTimerDisplay">45:00</div>
+          </div>
+          <div class="row-actions">
+            <button class="small-btn green" id="sessionStartBtn" style="margin-top:0;" onclick="toggleSessionTimer()">Start Training</button>
+            <button class="small-btn secondary" style="margin-top:0;" onclick="resetSessionTimer()">Reset</button>
+          </div>
+        </div>
+
+        <div class="cam-card">
+          <div class="cam-wrap">
+            <video id="camVideo" autoplay playsinline muted></video>
+            <canvas id="camCanvas" width="320" height="150"></canvas>
+            <div class="cam-hud">
+              <span class="cam-pill" id="camStatusPill">Camera Off</span>
+              <span class="cam-pill" id="camRepsPill">Reps: 0</span>
+            </div>
+          </div>
+          <div class="cam-feedback" id="camFeedback">Turn on Camera Coach to track movement bursts and receive live דגשים cues.</div>
+          <div class="row-actions">
+            <button class="small-btn green" id="camToggleBtn" style="margin-top:0;" onclick="toggleCameraCoach()">Turn On Camera</button>
+            <button class="small-btn secondary" id="camFlipBtn" style="margin-top:0;" onclick="flipCameraFacing()" disabled>Front / Back</button>
+            <button class="small-btn secondary" id="camOverlayBtn" style="margin-top:0;" onclick="toggleMotionOverlay()">Motion: On</button>
+            <button class="small-btn secondary" id="voiceToggleBtn" style="margin-top:0;" onclick="toggleVoiceCoach()">Voice: On</button>
+            <button class="small-btn" id="camRepBtn" style="margin-top:0;" onclick="logManualRepFeedback()">Log Rep</button>
+          </div>
+        </div>
+
+        <div class="coach-cues" id="liveCoachCuesBox">
+          <div class="card-title" style="margin-bottom:4px;">
+            <span>Coach Walkthrough &amp; Key Cues (דגשים)</span>
+            <button class="chip" onclick="cycleCoachCue()">Next Cue</button>
+          </div>
+          <div id="liveCoachCuesList"></div>
+        </div>
+
+        <div class="session-output" id="sessionOutput"></div>
+
+        <div class="row-actions" style="flex-shrink:0;">
+          <button class="small-btn" style="flex:1;margin-top:6px;" onclick="switchSessionTab('coach')">Back to Coach Chat</button>
+          <button class="green" style="flex:1;margin-top:6px;" onclick="copySession()">Copy Plan</button>
+          <button class="secondary" style="flex:1;margin-top:6px;" onclick="resetSessionForm()">New Plan</button>
+        </div>
+      </div>
+
+      <div id="coachPanel" style="display:none;flex-direction:column;flex:1;min-height:0;">
+        <div class="chat-log" id="coachLog"></div>
+        <div class="quick-chips">
+          <button class="chip" onclick="sendQuickCoach('Change my habit')">Change habit</button>
+          <button class="chip" onclick="sendQuickCoach('New mindset question')">New mindset Q</button>
+          <button class="chip" onclick="sendQuickCoach('Inject a custom scenario on pressing')">+ Pressing scenario</button>
+          <button class="chip" onclick="sendQuickCoach('I want to train fast decision making for 30 min')">30 min Decision</button>
+        </div>
+        <div class="chat-input-row">
+          <input type="text" id="coachInput" placeholder="Tell AI what to train or adapt..." onkeydown="if(event.key==='Enter')sendCoachMessage()">
+          <button onclick="sendCoachMessage()">Send</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast"></div>
+
+    <!-- BOTTOM NAV -->
+    <div class="bottom-nav">
+      <div class="nav-item active" data-tab="home" onclick="showScreen('home')"><span class="ico">H</span>Home</div>
+      <div class="nav-item" data-tab="decision" onclick="showScreen('decision')"><span class="ico">D</span>Decisions</div>
+      <div class="nav-item" data-tab="habit" onclick="showScreen('habit')"><span class="ico">M</span>Habit</div>
+      <div class="nav-item" data-tab="session" onclick="showScreen('session')"><span class="ico">S</span>Coach</div>
+    </div>
+  </div>
+
+<script>
+// Embedded SVG icon & PWA manifest data URLs so everything lives in one file
+const EMBEDDED_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#08080a"/><rect x="24" y="24" width="464" height="464" rx="92" fill="#131317" stroke="#2a2a32" stroke-width="8"/><circle cx="256" cy="242" r="118" fill="none" stroke="#0a84ff" stroke-width="14"/><circle cx="256" cy="242" r="42" fill="#30d158"/><path d="M256 124 L256 172 M256 312 L256 360 M138 242 L186 242 M326 242 L374 242" stroke="#f5f5f7" stroke-width="12" stroke-linecap="round"/><text x="256" y="422" text-anchor="middle" fill="#f5f5f7" font-family="system-ui, -apple-system, sans-serif" font-size="38" font-weight="700">MATCH MIND</text></svg>';
+
+const HABITS = [
+  { title: "Scanning before every touch", desc: "Take a quick look over your shoulder before the ball arrives so you know where pressure and free options are.", apply: "In every rondo, possession drill, or passing rep today, make one shoulder check before the ball arrives non-negotiable." },
+  { title: "First touch away from pressure", desc: "Direct your first touch into open space, never straight into an approaching defender.", apply: "Before receiving, picture where the nearest space is and cushion the ball in that direction with your first contact." },
+  { title: "Open body shape on reception", desc: "Receive half-turned so you see both the ball and the field ahead.", apply: "Adjust your feet early to open your hips instead of receiving flat with your back to play." },
+  { title: "Play with crisp tempo", desc: "Move the ball quickly when space opens - don't slow the attack down unnecessarily.", apply: "Play 1-2 touch when unmarked; only hold the ball to draw a defender out." },
+  { title: "Body between ball and defender", desc: "Shield the ball with your frame before trying to turn or beat pressure.", apply: "In tight 1v1 duels today, set your arm and hip position first to win separation." },
+  { title: "Move immediately after passing", desc: "Never admire your pass - reposition to create the next passing lane.", apply: "Take 3-5 sharp steps after every pass to support, overlap, or stretch the block." }
+];
+
+const MINDSET_PROMPTS = [
+  { prompt: "3-second reset rule: after any mistake, head up, shoulders back, next action only.", question: "When you lose the ball early in a match, what is your first reaction right now?" },
+  { prompt: "Demand the ball when tired - fatigue reveals your real habits.", question: "At what point in training or matches does your concentration drop first?" },
+  { prompt: "Play simple early to earn space for creative plays later.", question: "Are you forcing risky actions when a simple pass unlocks the press?" },
+  { prompt: "Information before touch: scan twice before the ball arrives.", question: "Which position or zone on the pitch makes you feel most rushed?" }
+];
+
+const BASE_SCENARIOS = [
+  { text: "Central midfielder receiving with back to goal under tight pressure. Striker makes a run in behind.", choices: ["Try to turn under tight pressure", "Quick lay-off and spin into space"], correct: 1, tag: "firsttouch", pos: "midfielder", explanation: "Lay-off and spin avoids turning into the marker and opens a cleaner angle forward.", setup: "backToGoal" },
+  { text: "Left wing in space; opponent right-back pushed high. Your striker attacks the channel behind.", choices: ["Cut inside slowly into traffic", "Play an early ball in behind for the runner"], correct: 1, tag: "decision", pos: "winger", explanation: "Attacking space behind the high full-back before the defense recovers is highest value.", setup: "behind" },
+  { text: "3v2 counter-attack from the left. Teammate central, another wide right. Last defender steps toward you.", choices: ["Shoot early from long range", "Drive to commit defender, then release wide"], correct: 1, tag: "decision", pos: "winger", explanation: "Committing the last defender isolates the free runner and maximizes the 3v2 advantage.", setup: "counter" },
+  { text: "Build-up under high press. Center-back has the ball; your marker is tight on your shoulder.", choices: ["Stand still asking for the ball to feet", "Drop or shift into a pocket to open a lane"], correct: 1, tag: "scanning", pos: "midfielder", explanation: "Smart off-ball movement creates a clean passing angle and forces the marker to decide.", setup: "pressLeft" },
+  { text: "Final third right side after beating your defender. Late runner arrives near the penalty spot.", choices: ["Force a tight-angle near-post shot", "Cut the ball back to the arriving runner"], correct: 1, tag: "passing", pos: "winger", explanation: "Cut-backs to central late runners consistently create higher-percentage chances.", setup: "cutback" },
+  { text: "Possession lost high up the pitch while you are the highest defender on your flank.", choices: ["Stay high gambling on an immediate tackle", "Recover quickly and get goalside"], correct: 1, tag: "decision", pos: "defender", explanation: "Restoring defensive shape and protecting space behind comes before aggressive pressing.", setup: "protect" },
+  { text: "Winning 1-0 late in the game. Opponent pushes numbers up and you win midfield possession.", choices: ["Force an ambitious long ball", "Secure possession and progress under control"], correct: 1, tag: "decision", pos: "midfielder", explanation: "Protecting possession late prevents dangerous counter-attacks against you.", setup: "protect" },
+  { text: "Receiving a firm pass in midfield with pressure arriving from behind on your right.", choices: ["Take a heavy touch back toward pressure", "Scan first and cushion left into open space"], correct: 1, tag: "scanning", pos: "midfielder", explanation: "Pre-scanning lets you direct your first touch away from pressure into space.", setup: "pressLeft" }
+];
+
+const DEFAULT_MEMORY = {
+  decisions: [], sessions: [], habitsDone: [], weaknesses: [], mindsetNotes: [],
+  customHabit: null, habitSource: "AI Adapted", mindsetIndex: 0, customQuestions: [],
+  lastSessionText: "", lastSessionMins: 45
+};
+
+let memory = loadMemory();
+let activeDeck = [], currentQ = 0, score = 0, answered = false;
+let timerInterval = null, animId = null;
+let pitchPlayers = [], pitchBall = { x: 170, y: 66, vx: 0.2, vy: 0.12 };
+let sessionSecondsLeft = (memory.lastSessionMins || 45) * 60;
+let sessionTimerId = null;
+
+// Live Camera & Voice Coach state
+let camStream = null;
+let camFacing = "user";
+let camOverlayEnabled = true;
+let camRafId = null;
+let camPrevFrame = null;
+let camRepsCount = 0;
+let camLastRepTime = 0;
+let camCurrentTopic = "decision making with the ball";
+let voiceCoachEnabled = true;
+let activeCoachCues = [];
+let cueIndex = 0;
+
+function loadMemory() {
+  try {
+    const raw = JSON.parse(localStorage.getItem("mm_v3_memory") || "null");
+    if (raw && typeof raw === "object") return Object.assign({}, DEFAULT_MEMORY, raw);
+  } catch (e) {}
+  return JSON.parse(JSON.stringify(DEFAULT_MEMORY));
+}
+function saveMemory() {
+  try { localStorage.setItem("mm_v3_memory", JSON.stringify(memory)); } catch (e) {}
+}
+
+let toastTimer = null;
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 2200);
+}
+
+function toggleVoiceCoach() {
+  voiceCoachEnabled = !voiceCoachEnabled;
+  const btn = document.getElementById("voiceToggleBtn");
+  if (btn) btn.textContent = voiceCoachEnabled ? "Voice: On" : "Voice: Off";
+  if (!voiceCoachEnabled && "speechSynthesis" in window) {
+    try { window.speechSynthesis.cancel(); } catch (e) {}
+  }
+  showToast(voiceCoachEnabled ? "Voice coach enabled" : "Voice coach muted");
+}
+
+function speakCue(text) {
+  if (!voiceCoachEnabled || !("speechSynthesis" in window)) return;
+  try {
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.rate = 1.02;
+    utter.pitch = 1.0;
+    utter.lang = /[\u0590-\u05FF]/.test(text) ? "he-IL" : "en-US";
+    window.speechSynthesis.speak(utter);
+  } catch (e) {}
+}
+
+function getActiveHabit() {
+  if (memory.customHabit) {
+    return { title: memory.customHabit, desc: "Active custom / AI-selected habit tailored to your current focus.", apply: "Apply this habit intentionally in every warm-up, drill, and small-sided rep today." };
+  }
+  const w = (memory.weaknesses[0] || "").toLowerCase();
+  if (w.includes("press") || w.includes("scan")) return HABITS[0];
+  if (w.includes("touch")) return HABITS[1];
+  return HABITS[new Date().getDay() % HABITS.length];
+}
+
+function calcStreak() {
+  if (!memory.habitsDone.length) return 0;
+  const set = new Set(memory.habitsDone);
+  let streak = 0;
+  const d = new Date();
+  if (!set.has(d.toDateString())) d.setDate(d.getDate() - 1);
+  while (set.has(d.toDateString())) { streak++; d.setDate(d.getDate() - 1); }
+  return streak;
+}
+
+function showScreen(id) {
+  if (id !== "decision") {
+    clearInterval(timerInterval);
+    if (animId) { cancelAnimationFrame(animId); animId = null; }
+  }
+  document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+  document.querySelectorAll(".nav-item").forEach((n) => n.classList.toggle("active", n.dataset.tab === id));
+  if (id === "home") updateHome();
+  if (id === "habit") loadHabitScreen();
+  if (id === "decision") document.getElementById("deckCountBadge").textContent = `${memory.customQuestions.length} Custom`;
+  if (id === "session") initCoachGreeting();
+}
+
+function updateHome() {
+  const h = getActiveHabit();
+  document.getElementById("homeHabit").textContent = h.title;
+  document.getElementById("habitSourceBadge").textContent = memory.habitSource;
+  const doneToday = memory.habitsDone.includes(new Date().toDateString());
+  const statusEl = document.getElementById("homeHabitStatus");
+  statusEl.textContent = doneToday ? "Logged complete today" : "Not logged yet today";
+  statusEl.style.color = doneToday ? "var(--green)" : "var(--muted)";
+  document.getElementById("homeStreakBadge").textContent = `${calcStreak()} day streak`;
+  document.getElementById("statDecisions").textContent = memory.decisions.length;
+  document.getElementById("statSessions").textContent = memory.sessions.length;
+  if (!memory.decisions.length) document.getElementById("statAccuracy").textContent = "-";
+  else {
+    const c = memory.decisions.reduce((a, b) => a + b.correct, 0);
+    const t = memory.decisions.reduce((a, b) => a + b.total, 0);
+    document.getElementById("statAccuracy").textContent = Math.round((c / t) * 100) + "%";
+  }
+  const wWrap = document.getElementById("homeWeaknesses");
+  wWrap.innerHTML = "";
+  if (!memory.weaknesses.length) {
+    wWrap.innerHTML = '<span style="font-size:12px;color:var(--muted);">No weaknesses saved yet. Train decisions or chat with AI Coach.</span>';
+  } else {
+    memory.weaknesses.forEach((w, idx) => {
+      const span = document.createElement("span");
+      span.className = "tag";
+      span.textContent = w;
+      const btn = document.createElement("button");
+      btn.textContent = "x";
+      btn.onclick = () => { memory.weaknesses.splice(idx, 1); saveMemory(); updateHome(); };
+      span.appendChild(btn);
+      wWrap.appendChild(span);
+    });
+  }
+  const m = MINDSET_PROMPTS[memory.mindsetIndex % MINDSET_PROMPTS.length];
+  document.getElementById("homeMindset").textContent = m.prompt;
+}
+
+function clearWeaknesses() { memory.weaknesses = []; saveMemory(); updateHome(); showToast("Cleared saved weaknesses"); }
+function exportMemory() {
+  const data = JSON.stringify(memory, null, 2);
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(data).then(() => showToast("Backup JSON copied")).catch(() => showToast("Could not copy backup"));
+  } else showToast("Clipboard unavailable");
+}
+function resetAllData() {
+  localStorage.removeItem("mm_v3_memory");
+  memory = JSON.parse(JSON.stringify(DEFAULT_MEMORY));
+  resetSessionTimer();
+  updateHome();
+  showToast("App data reset");
+}
+
+function aiAdaptHabit() {
+  const curr = getActiveHabit().title;
+  const pool = HABITS.filter((h) => h.title !== curr);
+  const pick = pool[Math.floor(Math.random() * pool.length)];
+  memory.customHabit = pick.title;
+  memory.habitSource = "AI Adapted";
+  saveMemory();
+  updateHome();
+  if (document.getElementById("habit").classList.contains("active")) loadHabitScreen();
+  showToast("AI updated today's habit");
+}
+function toggleManualHabit() {
+  const box = document.getElementById("manualHabitBox");
+  box.style.display = box.style.display === "none" ? "block" : "none";
+  if (box.style.display === "block") document.getElementById("manualHabitInput").focus();
+}
+function saveManualHabit() {
+  const val = document.getElementById("manualHabitInput").value.trim();
+  if (!val) return;
+  memory.customHabit = val;
+  memory.habitSource = "Manual";
+  saveMemory();
+  document.getElementById("manualHabitInput").value = "";
+  document.getElementById("manualHabitBox").style.display = "none";
+  updateHome();
+  loadHabitScreen();
+  showToast("Manual habit saved");
+}
+function renderWeekStrip() {
+  const strip = document.getElementById("weekStrip");
+  strip.innerHTML = "";
+  const doneSet = new Set(memory.habitsDone);
+  const labels = ["S", "M", "T", "W", "T", "F", "S"];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    const cell = document.createElement("div");
+    cell.className = "day-cell";
+    if (doneSet.has(d.toDateString())) cell.classList.add("done");
+    if (i === 0) cell.classList.add("today");
+    cell.textContent = labels[d.getDay()];
+    strip.appendChild(cell);
+  }
+}
+function renderMindsetNotes() {
+  const list = document.getElementById("mindsetNotesList");
+  list.innerHTML = "";
+  if (!memory.mindsetNotes.length) { list.innerHTML = '<div style="font-size:12px;color:var(--muted);">No mindset answers logged yet.</div>'; return; }
+  memory.mindsetNotes.slice(0, 4).forEach((n) => {
+    const div = document.createElement("div");
+    div.className = "note-item";
+    div.textContent = n.note;
+    const sp = document.createElement("span");
+    sp.textContent = new Date(n.date).toLocaleDateString();
+    div.appendChild(sp);
+    list.appendChild(div);
+  });
+}
+function loadHabitScreen() {
+  const h = getActiveHabit();
+  document.getElementById("habitTitle").textContent = h.title;
+  document.getElementById("habitDesc").textContent = h.desc;
+  document.getElementById("habitApply").textContent = h.apply;
+  document.getElementById("habitTabBadge").textContent = memory.habitSource;
+  document.getElementById("habitStreakCount").textContent = `${calcStreak()} days`;
+  document.getElementById("habitLogSummary").textContent = memory.habitsDone.length ? `Total check-ins: ${memory.habitsDone.length}. Last: ${memory.habitsDone[memory.habitsDone.length - 1]}` : "No check-ins logged yet.";
+  renderWeekStrip(); renderMindset(); renderMindsetNotes();
+}
+function renderMindset() {
+  const m = MINDSET_PROMPTS[memory.mindsetIndex % MINDSET_PROMPTS.length];
+  document.getElementById("mindsetPrompt").textContent = m.prompt;
+  document.getElementById("mindsetQuestion").textContent = "Question: " + m.question;
+}
+function aiChangeMindset() {
+  memory.mindsetIndex = (memory.mindsetIndex + 1) % MINDSET_PROMPTS.length;
+  saveMemory(); renderMindset();
+  if (document.getElementById("home").classList.contains("active")) updateHome();
+  showToast("Updated mindset prompt");
+}
+function addWeakness(text) {
+  const clean = text.trim();
+  if (!clean) return;
+  if (!memory.weaknesses.includes(clean)) {
+    memory.weaknesses.unshift(clean);
+    if (memory.weaknesses.length > 6) memory.weaknesses.pop();
+  }
+}
+function submitMindsetAnswer() {
+  const inp = document.getElementById("mindsetAnswer");
+  const ans = inp.value.trim();
+  if (!ans) return;
+  memory.mindsetNotes.unshift({ note: ans, date: Date.now() });
+  if (memory.mindsetNotes.length > 20) memory.mindsetNotes.pop();
+  addWeakness(ans); saveMemory(); inp.value = "";
+  aiChangeMindset(); renderMindsetNotes(); updateHome();
+  showToast("Saved answer to AI memory");
+}
+function markHabitDone() {
+  const today = new Date().toDateString();
+  if (!memory.habitsDone.includes(today)) { memory.habitsDone.push(today); saveMemory(); showToast("Habit logged for today!"); }
+  else showToast("Already logged today");
+  updateHome();
+  if (document.getElementById("habit").classList.contains("active")) loadHabitScreen();
+}
+
+function setupPitch(setup) {
+  pitchPlayers = [
+    { x: 75, y: 36, vx: 0.14, team: 0 }, { x: 115, y: 82, vx: -0.1, team: 0 },
+    { x: 170, y: 64, vx: 0.08, team: 0 }, { x: 215, y: 40, vx: -0.12, team: 1 },
+    { x: 245, y: 90, vx: -0.15, team: 1 }, { x: 185, y: 96, vx: 0.1, team: 1 }
+  ];
+  pitchBall = { x: 165, y: 64, vx: 0.18, vy: 0.1 };
+  if (setup === "backToGoal") {
+    pitchPlayers[2] = { x: 165, y: 68, vx: 0.04, team: 0 }; pitchPlayers[3] = { x: 180, y: 68, vx: -0.04, team: 1 };
+    pitchPlayers[0] = { x: 245, y: 34, vx: 0.18, team: 0 }; pitchBall = { x: 162, y: 68, vx: 0.05, vy: 0 };
+  } else if (setup === "counter") {
+    pitchPlayers[0] = { x: 95, y: 44, vx: 0.22, team: 0 }; pitchPlayers[1] = { x: 145, y: 68, vx: 0.2, team: 0 };
+    pitchPlayers[2] = { x: 120, y: 102, vx: 0.24, team: 0 }; pitchPlayers[3] = { x: 215, y: 54, vx: -0.12, team: 1 };
+    pitchPlayers[4] = { x: 235, y: 86, vx: -0.1, team: 1 }; pitchBall = { x: 100, y: 46, vx: 0.22, vy: 0.04 };
+  } else if (setup === "behind") {
+    pitchPlayers[0] = { x: 110, y: 26, vx: 0.18, team: 0 }; pitchPlayers[3] = { x: 175, y: 22, vx: 0.16, team: 1 };
+    pitchPlayers[1] = { x: 210, y: 58, vx: 0.2, team: 0 }; pitchBall = { x: 115, y: 28, vx: 0.25, vy: 0.06 };
+  } else if (setup === "cutback") {
+    pitchPlayers[0] = { x: 278, y: 28, vx: 0.05, team: 0 }; pitchPlayers[1] = { x: 230, y: 64, vx: 0.12, team: 0 };
+    pitchPlayers[3] = { x: 262, y: 50, vx: -0.05, team: 1 }; pitchBall = { x: 276, y: 30, vx: -0.18, vy: 0.14 };
+  }
+}
+function drawPitch() {
+  const c = document.getElementById("pitch");
+  if (!c) return;
+  const ctx = c.getContext("2d");
+  const w = c.width, h = c.height;
+  ctx.fillStyle = "#0d2614"; ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = "#11301a"; for (let i = 0; i < 8; i++) if (i % 2 === 0) ctx.fillRect(i * (w / 8), 0, w / 8, h);
+  ctx.strokeStyle = "rgba(255,255,255,0.45)"; ctx.lineWidth = 1.2;
+  ctx.strokeRect(10, 8, w - 20, h - 16);
+  ctx.beginPath(); ctx.moveTo(w / 2, 8); ctx.lineTo(w / 2, h - 8); ctx.stroke();
+  ctx.beginPath(); ctx.arc(w / 2, h / 2, 18, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeRect(10, h / 2 - 28, 34, 56); ctx.strokeRect(w - 44, h / 2 - 28, 34, 56);
+  pitchPlayers.forEach((p) => {
+    p.x += p.vx; if (p.x < 18 || p.x > w - 18) p.vx *= -1;
+    ctx.beginPath(); ctx.fillStyle = p.team === 0 ? "#0a84ff" : "#ff453a";
+    ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 0.8; ctx.stroke();
+  });
+  pitchBall.x += pitchBall.vx; pitchBall.y += pitchBall.vy;
+  if (pitchBall.x < 16 || pitchBall.x > w - 16) pitchBall.vx *= -1;
+  if (pitchBall.y < 14 || pitchBall.y > h - 14) pitchBall.vy *= -1;
+  ctx.beginPath(); ctx.fillStyle = "#ffffff"; ctx.arc(pitchBall.x, pitchBall.y, 3.2, 0, Math.PI * 2); ctx.fill();
+  animId = requestAnimationFrame(drawPitch);
+}
+
+function generateDynamicScenario(topicRaw) {
+  const topic = (topicRaw || memory.weaknesses[0] || "high-press transition").trim();
+  const setups = ["pressLeft", "backToGoal", "counter", "behind", "cutback"];
+  const templates = [
+    { text: `AI Scenario (${topic}): You win the ball in midfield as a defender closes your angle and a teammate makes a forward run. Best decision?`, choices: ["Dribble directly into the closing defender", "Release a sharp forward pass into the runner's stride"], explanation: `In ${topic} moments, moving the ball forward quickly beats running into contact.` },
+    { text: `AI Scenario (${topic}): You receive wide with a defender tight behind you and an inside option unmarked. Best decision?`, choices: ["Force a blind turn into the defender", "Play a one-touch inside pass and spin forward"], explanation: `Quick combination play during ${topic} breaks the first line of pressure.` }
+  ];
+  const pick = templates[Math.floor(Math.random() * templates.length)];
+  return { text: pick.text, choices: pick.choices, correct: 1, tag: topic.slice(0, 18), pos: "all", explanation: pick.explanation, setup: setups[Math.floor(Math.random() * setups.length)] };
+}
+function aiGenerateExtraScenario() {
+  const topic = document.getElementById("customScenarioTopic").value.trim();
+  const s = generateDynamicScenario(topic);
+  memory.customQuestions.unshift(s);
+  if (memory.customQuestions.length > 8) memory.customQuestions.pop();
+  saveMemory();
+  document.getElementById("customScenarioTopic").value = "";
+  document.getElementById("deckCountBadge").textContent = `${memory.customQuestions.length} Custom`;
+  showToast("Added fresh AI scenario to deck");
+}
+function buildAdaptiveDeck() {
+  const posFilter = document.getElementById("decisionPos").value;
+  const filteredBase = posFilter === "all" ? BASE_SCENARIOS : BASE_SCENARIOS.filter((s) => s.pos === posFilter || s.tag === "decision");
+  const combined = [...memory.customQuestions, ...filteredBase];
+  if (memory.weaknesses.length) combined.unshift(generateDynamicScenario(memory.weaknesses[0]));
+  return combined.sort(() => Math.random() - 0.5).slice(0, Math.min(8, combined.length));
+}
+function startDecision() {
+  activeDeck = buildAdaptiveDeck(); currentQ = 0; score = 0; answered = false;
+  document.getElementById("qTotal").textContent = activeDeck.length;
+  document.getElementById("decisionStart").style.display = "none";
+  document.getElementById("decisionResult").style.display = "none";
+  document.getElementById("decisionPlay").style.display = "flex";
+  loadQuestion();
+}
+function resetDecisionView() {
+  clearInterval(timerInterval);
+  if (animId) { cancelAnimationFrame(animId); animId = null; }
+  document.getElementById("decisionPlay").style.display = "none";
+  document.getElementById("decisionResult").style.display = "none";
+  document.getElementById("decisionStart").style.display = "block";
+}
+function loadQuestion() {
+  answered = false;
+  const q = activeDeck[currentQ];
+  document.getElementById("qNum").textContent = currentQ + 1;
+  document.getElementById("dScore").textContent = score;
+  document.getElementById("scenarioText").textContent = q.text;
+  document.getElementById("scenarioTagBadge").textContent = q.tag || "tactics";
+  document.getElementById("pitchLabel").textContent = (q.setup || "tactics").toUpperCase();
+  const order = Math.random() < 0.5 ? [0, 1] : [1, 0];
+  window.currentCorrect = order.indexOf(q.correct);
+  document.getElementById("choice0").textContent = q.choices[order[0]];
+  document.getElementById("choice1").textContent = q.choices[order[1]];
+  document.getElementById("choice0").className = "choice-btn";
+  document.getElementById("choice1").className = "choice-btn";
+  document.getElementById("choice0").disabled = false;
+  document.getElementById("choice1").disabled = false;
+  document.getElementById("explanation").style.display = "none";
+  document.getElementById("nextBtn").style.display = "none";
+  if (animId) cancelAnimationFrame(animId);
+  setupPitch(q.setup || "pressLeft");
+  drawPitch();
+  const totalSec = parseInt(document.getElementById("decisionTimer").value, 10) || 8;
+  const stepMs = 100;
+  const decrement = 100 / ((totalSec * 1000) / stepMs);
+  let timeLeft = 100;
+  const fill = document.getElementById("timerFill");
+  fill.style.width = "100%"; fill.style.backgroundColor = "var(--primary)";
+  clearInterval(timerInterval);
+  timerInterval = setInterval(() => {
+    timeLeft -= decrement;
+    fill.style.width = Math.max(0, timeLeft) + "%";
+    if (timeLeft < 35) fill.style.backgroundColor = "var(--red)";
+    else if (timeLeft < 65) fill.style.backgroundColor = "var(--yellow)";
+    if (timeLeft <= 0) { clearInterval(timerInterval); if (!answered) choose(-1); }
+  }, stepMs);
+}
+function choose(idx) {
+  if (answered) return;
+  answered = true; clearInterval(timerInterval);
+  const q = activeDeck[currentQ];
+  const correctIdx = window.currentCorrect;
+  document.getElementById("choice0").disabled = true;
+  document.getElementById("choice1").disabled = true;
+  if (idx === correctIdx) {
+    score++;
+    document.getElementById("choice" + idx).classList.add("correct");
+  } else {
+    if (idx >= 0) document.getElementById("choice" + idx).classList.add("wrong");
+    document.getElementById("choice" + correctIdx).classList.add("correct");
+    addWeakness(q.tag || "decision making");
+  }
+  document.getElementById("dScore").textContent = score;
+  const exp = document.getElementById("explanation");
+  exp.textContent = q.explanation || "Good focus on reading pressure and space.";
+  exp.style.display = "block";
+  document.getElementById("nextBtn").style.display = "block";
+}
+
+function nextQuestion() {
+  currentQ++;
+  if (currentQ < activeDeck.length) {
+    loadQuestion();
+  } else {
+    finishDecisionRound();
+  }
+}
+
+function finishDecisionRound() {
+  clearInterval(timerInterval);
+  if (animId) { cancelAnimationFrame(animId); animId = null; }
+  memory.decisions.push({ correct: score, total: activeDeck.length, date: Date.now() });
+  saveMemory();
+  document.getElementById("decisionPlay").style.display = "none";
+  document.getElementById("decisionResult").style.display = "flex";
+  document.getElementById("finalScore").textContent = `${score} / ${activeDeck.length}`;
+  const pct = activeDeck.length ? Math.round((score / activeDeck.length) * 100) : 0;
+  document.getElementById("resultMessage").textContent =
+    pct >= 75
+      ? "Sharp match vision! You scanned early and picked clean options under pressure."
+      : "Good rep! Your saved weaknesses will now appear more often in upcoming rounds.";
+  updateHome();
+}
+
+function switchSessionTab(tab) {
+  const isBuilder = tab === "builder";
+  document.getElementById("tabBuilderBtn").className = isBuilder ? "small-btn" : "small-btn secondary";
+  document.getElementById("tabCoachBtn").className = !isBuilder ? "small-btn" : "small-btn secondary";
+  const showingResult = document.getElementById("sessionResult").style.display === "flex";
+  document.getElementById("sessionForm").style.display = isBuilder && !showingResult ? "block" : "none";
+  document.getElementById("sessionResult").style.display = isBuilder && showingResult ? "flex" : "none";
+  document.getElementById("coachPanel").style.display = !isBuilder ? "flex" : "none";
+}
+
+function setCoachCues(topic) {
+  camCurrentTopic = topic || "decision making with the ball";
+  activeCoachCues = [
+    { stage: "Scan Early", text: `Scan your shoulder before receiving for ${camCurrentTopic}.` },
+    { stage: "First Touch", text: "Direct your first touch away from pressure into open space." },
+    { stage: "Next Action", text: "Keep your head up and play crisp so defenders stay off balance." }
+  ];
+  cueIndex = 0;
+  renderCoachCues();
+}
+
+function renderCoachCues() {
+  const box = document.getElementById("liveCoachCuesList");
+  if (!box) return;
+  box.innerHTML = "";
+  activeCoachCues.forEach((c, i) => {
+    const div = document.createElement("div");
+    div.className = "cue-item";
+    div.innerHTML = `<strong>${i === cueIndex ? "▶ " : ""}${c.stage} (דגש):</strong> ${c.text}`;
+    box.appendChild(div);
+  });
+}
+
+function cycleCoachCue() {
+  if (!activeCoachCues.length) setCoachCues(camCurrentTopic);
+  cueIndex = (cueIndex + 1) % activeCoachCues.length;
+  renderCoachCues();
+  const cur = activeCoachCues[cueIndex];
+  speakCue(cur.text);
+  showToast(`${cur.stage}: ${cur.text}`);
+}
+
+function formatTimer(sec) {
+  const s = Math.max(0, sec);
+  const m = Math.floor(s / 60);
+  const rem = s % 60;
+  return `${String(m).padStart(2, "0")}:${String(rem).padStart(2, "0")}`;
+}
+
+function updateSessionTimerDisplay() {
+  const el = document.getElementById("sessionTimerDisplay");
+  if (el) el.textContent = formatTimer(sessionSecondsLeft);
+}
+
+function toggleSessionTimer() {
+  const btn = document.getElementById("sessionStartBtn");
+  if (sessionTimerId) {
+    clearInterval(sessionTimerId);
+    sessionTimerId = null;
+    if (btn) btn.textContent = "Resume";
+    return;
+  }
+  if (sessionSecondsLeft <= 0) sessionSecondsLeft = (memory.lastSessionMins || 45) * 60;
+  if (btn) btn.textContent = "Pause";
+  sessionTimerId = setInterval(() => {
+    sessionSecondsLeft--;
+    updateSessionTimerDisplay();
+    if (sessionSecondsLeft <= 0) {
+      clearInterval(sessionTimerId);
+      sessionTimerId = null;
+      if (btn) btn.textContent = "Start Training";
+      speakCue("Training session complete. Great work today.");
+      showToast("Session timer complete!");
+    }
+  }, 1000);
+}
+
+function resetSessionTimer() {
+  clearInterval(sessionTimerId);
+  sessionTimerId = null;
+  sessionSecondsLeft = (memory.lastSessionMins || 45) * 60;
+  updateSessionTimerDisplay();
+  const btn = document.getElementById("sessionStartBtn");
+  if (btn) btn.textContent = "Start Training";
+}
+
+function buildSession(customTopic, customMins) {
+  const skill = customTopic || document.getElementById("sessionSkill").value;
+  const pos = document.getElementById("sessionPos").value;
+  const mins = parseInt(customMins || document.getElementById("sessionTime").value, 10) || 45;
+  const weak = document.getElementById("sessionWeak").value.trim() || memory.weaknesses[0] || "staying composed under pressure";
+
+  memory.lastSessionMins = mins;
+  sessionSecondsLeft = mins * 60;
+  updateSessionTimerDisplay();
+
+  const plan = [
+    `MATCH MIND FIELD SESSION (${mins} MIN)`,
+    `Focus: ${skill} | Role: ${pos}`,
+    `Target Weakness: ${weak}`,
+    "",
+    `1. Warm-Up & Scanning (${Math.max(5, Math.round(mins * 0.2))} min):`,
+    "   Jog, dynamic mobility, and check shoulders every 3 seconds before every touch.",
+    "",
+    `2. Core Drill — ${skill} (${Math.max(10, Math.round(mins * 0.45))} min):`,
+    `   Set two cones/gates. Receive half-turned, take your first touch away from pressure, and execute clean ${skill} reps.`,
+    "",
+    `3. Game-Speed Decision Block (${Math.max(5, Math.round(mins * 0.25))} min):`,
+    "   Play fast reps with a 2-second decision rule and instant reset after any turnover.",
+    "",
+    `4. Cool-Down & Reset (${Math.max(5, Math.round(mins * 0.1))} min):`,
+    "   Light walk, breathing, and log one key takeaway."
+  ].join("\n");
+
+  memory.lastSessionText = plan;
+  memory.sessions.push({ skill, mins, date: Date.now() });
+  saveMemory();
+  setCoachCues(skill);
+
+  document.getElementById("sessionOutput").textContent = plan;
+  document.getElementById("sessionForm").style.display = "none";
+  document.getElementById("coachPanel").style.display = "none";
+  document.getElementById("sessionResult").style.display = "flex";
+  updateHome();
+  showToast("Session ready!");
+}
+
+function showLastSession() {
+  if (!memory.lastSessionText) {
+    buildSession();
+    return;
+  }
+  setCoachCues(camCurrentTopic);
+  document.getElementById("sessionOutput").textContent = memory.lastSessionText;
+  document.getElementById("sessionForm").style.display = "none";
+  document.getElementById("coachPanel").style.display = "none";
+  document.getElementById("sessionResult").style.display = "flex";
+}
+
+function resetSessionForm() {
+  stopCameraCoach();
+  clearInterval(sessionTimerId);
+  sessionTimerId = null;
+  document.getElementById("sessionResult").style.display = "none";
+  document.getElementById("sessionForm").style.display = "block";
+}
+
+function copySession() {
+  const txt = document.getElementById("sessionOutput").textContent || "";
+  if (!txt) return;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(() => showToast("Session copied")).catch(() => showToast("Copy failed"));
+  } else {
+    showToast("Copy unavailable");
+  }
+}
+
+function setCameraFeedback(msg, isWarning) {
+  const el = document.getElementById("camFeedback");
+  if (!el) return;
+  el.textContent = msg;
+  el.style.color = isWarning ? "#ff8a84" : "var(--yellow)";
+}
+
+function updateRepsHud() {
+  const el = document.getElementById("camRepsPill");
+  if (el) el.textContent = `Reps: ${camRepsCount}`;
+}
+
+function toggleMotionOverlay() {
+  camOverlayEnabled = !camOverlayEnabled;
+  const btn = document.getElementById("camOverlayBtn");
+  if (btn) btn.textContent = camOverlayEnabled ? "Motion: On" : "Motion: Off";
+  if (!camOverlayEnabled) {
+    const canvas = document.getElementById("camCanvas");
+    if (canvas) canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
+  }
+  showToast(camOverlayEnabled ? "Motion overlay on" : "Motion overlay off");
+}
+
+function logManualRepFeedback(sourceLabel = "Rep") {
+  camRepsCount++;
+  updateRepsHud();
+  if (!activeCoachCues.length) setCoachCues(camCurrentTopic);
+  const activeCue = activeCoachCues[camRepsCount % activeCoachCues.length];
+  const feedbackText = `Rep #${camRepsCount} (${sourceLabel}) — ${activeCue.stage}: ${activeCue.text}`;
+  setCameraFeedback(feedbackText, false);
+  speakCue(activeCue.text);
+  showToast(`Rep #${camRepsCount}: ${activeCue.stage}`);
+}
+
+function processCameraFrame() {
+  if (!camStream) return;
+  const video = document.getElementById("camVideo");
+  const canvas = document.getElementById("camCanvas");
+  if (!video || !canvas || video.readyState < 2) {
+    camRafId = requestAnimationFrame(processCameraFrame);
+    return;
+  }
+  const ctx = canvas.getContext("2d");
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+
+  if (camOverlayEnabled) {
+    const sampleW = 64, sampleH = 36;
+    const tempCanvas = document.createElement("canvas");
+    tempCanvas.width = sampleW;
+    tempCanvas.height = sampleH;
+    const tctx = tempCanvas.getContext("2d");
+    tctx.drawImage(video, 0, 0, sampleW, sampleH);
+    const frame = tctx.getImageData(0, 0, sampleW, sampleH);
+
+    if (camPrevFrame) {
+      let diffSum = 0, activeCells = 0;
+      const cellW = w / sampleW, cellH = h / sampleH;
+      ctx.fillStyle = "rgba(48, 209, 88, 0.35)";
+      for (let i = 0; i < frame.data.length; i += 4) {
+        const d = Math.abs(frame.data[i] - camPrevFrame.data[i]) +
+                  Math.abs(frame.data[i + 1] - camPrevFrame.data[i + 1]) +
+                  Math.abs(frame.data[i + 2] - camPrevFrame.data[i + 2]);
+        if (d > 75) {
+          diffSum += d;
+          activeCells++;
+          const pxIdx = i / 4;
+          const gx = pxIdx % sampleW;
+          const gy = Math.floor(pxIdx / sampleW);
+          ctx.fillRect(gx * cellW, gy * cellH, Math.max(2, cellW - 1), Math.max(2, cellH - 1));
+        }
+      }
+      const motionScore = diffSum / (sampleW * sampleH);
+      const now = Date.now();
+      if (motionScore > 14 && activeCells > 18 && now - camLastRepTime > 1800) {
+        camLastRepTime = now;
+        logManualRepFeedback("Motion");
+      }
+    }
+    camPrevFrame = frame;
+  }
+  camRafId = requestAnimationFrame(processCameraFrame);
+}
+
+async function startCameraCoach() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    setCameraFeedback("Camera not supported here. Use 'Log Rep' or 'Next Cue' to train.", true);
+    return;
+  }
+  try {
+    stopCameraCoach(true);
+    camStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: camFacing },
+      audio: false
+    });
+    const video = document.getElementById("camVideo");
+    video.srcObject = camStream;
+    document.getElementById("camStatusPill").textContent = camFacing === "user" ? "Front Cam" : "Rear Cam";
+    document.getElementById("camToggleBtn").textContent = "Turn Off Camera";
+    document.getElementById("camFlipBtn").disabled = false;
+    camPrevFrame = null;
+    setCameraFeedback("Camera active — move into frame for live movement cues.", false);
+    camRafId = requestAnimationFrame(processCameraFrame);
+  } catch (err) {
+    setCameraFeedback("Camera permission unavailable. You can still use 'Log Rep' and voice cues.", true);
+    showToast("Camera unavailable");
+  }
+}
+
+function stopCameraCoach(keepStatusPill) {
+  if (camRafId) { cancelAnimationFrame(camRafId); camRafId = null; }
+  if (camStream) {
+    camStream.getTracks().forEach((t) => t.stop());
+    camStream = null;
+  }
+  const video = document.getElementById("camVideo");
+  if (video) video.srcObject = null;
+  const canvas = document.getElementById("camCanvas");
+  if (canvas) canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
+  const flipBtn = document.getElementById("camFlipBtn");
+  if (flipBtn) flipBtn.disabled = true;
+  const toggleBtn = document.getElementById("camToggleBtn");
+  if (toggleBtn) toggleBtn.textContent = "Turn On Camera";
+  if (!keepStatusPill) {
+    const pill = document.getElementById("camStatusPill");
+    if (pill) pill.textContent = "Camera Off";
+  }
+}
+
+function toggleCameraCoach() {
+  if (camStream) stopCameraCoach(false);
+  else startCameraCoach();
+}
+
+function flipCameraFacing() {
+  camFacing = camFacing === "user" ? "environment" : "user";
+  if (camStream) startCameraCoach();
+}
+
+function appendCoachBubble(role, text) {
+  const log = document.getElementById("coachLog");
+  if (!log) return;
+  const div = document.createElement("div");
+  div.className = `bubble ${role}`;
+  div.textContent = text;
+  log.appendChild(div);
+  log.scrollTop = log.scrollHeight;
+}
+
+function initCoachGreeting() {
+  const log = document.getElementById("coachLog");
+  if (!log || log.children.length > 0) return;
+  appendCoachBubble("ai", "Hi! Tell me what you want to train (for example: 'decision making with the ball for 30 min'), change your habit, or add a scenario.");
+}
+
+function extractTrainingTopic(msg) {
+  const lower = msg.toLowerCase();
+  if (lower.includes("decision")) return "decision making with the ball";
+  if (lower.includes("scan")) return "scanning & awareness";
+  if (lower.includes("first touch") || lower.includes("touch")) return "first touch";
+  if (lower.includes("dribbl")) return "dribbling under pressure";
+  if (lower.includes("pass")) return "passing & combination play";
+  if (lower.includes("finish") || lower.includes("shoot")) return "finishing";
+  return msg.replace(/\b(for\s+\d+\s*min(utes)?|train|work on|i want to|hey coach|coach)\b/gi, "").trim() || "decision making with the ball";
+}
+
+function parseTrainingDuration(msg) {
+  const m = msg.match(/(\d+)\s*min/i);
+  if (m) return Math.max(10, Math.min(120, parseInt(m[1], 10)));
+  return 30;
+}
+
+function sendQuickCoach(text) {
+  const inp = document.getElementById("coachInput");
+  if (inp) inp.value = text;
+  sendCoachMessage();
+}
+
+function sendCoachMessage() {
+  const inp = document.getElementById("coachInput");
+  if (!inp) return;
+  const msg = inp.value.trim();
+  if (!msg) return;
+  inp.value = "";
+  initCoachGreeting();
+  appendCoachBubble("user", msg);
+
+  const lower = msg.toLowerCase();
+  if (lower.includes("change my habit") || lower.includes("change habit") || lower.includes("swap habit")) {
+    aiAdaptHabit();
+    appendCoachBubble("ai", `Updated your habit to: "${getActiveHabit().title}".`);
+    return;
+  }
+  if (lower.includes("mindset")) {
+    aiChangeMindset();
+    const m = MINDSET_PROMPTS[memory.mindsetIndex % MINDSET_PROMPTS.length];
+    appendCoachBubble("ai", `New mindset question: ${m.question}`);
+    return;
+  }
+  if (lower.includes("scenario") || lower.includes("press")) {
+    const s = generateDynamicScenario(msg);
+    memory.customQuestions.unshift(s);
+    if (memory.customQuestions.length > 8) memory.customQuestions.pop();
+    saveMemory();
+    appendCoachBubble("ai", `Added a custom scenario to your Decision Trainer deck: "${s.text}"`);
+    return;
+  }
+  if (lower.includes("train") || lower.includes("work on") || lower.includes("min")) {
+    const topic = extractTrainingTopic(msg);
+    const mins = parseTrainingDuration(msg);
+    appendCoachBubble("ai", `Opening a ${mins}-minute session on ${topic} with live cues and camera support.`);
+    buildSession(topic, mins);
+    return;
+  }
+
+  addWeakness(msg);
+  saveMemory();
+  appendCoachBubble("ai", `Saved "${msg}" to your focus list so future drills and questions target it.`);
+  updateHome();
+}
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  });
+}
+
+window.addEventListener("error", function (event) {
+  if (event && event.message) {
+    showToast("Notice: " + event.message);
+  }
+});
+
+updateHome();
+</script>
+</body>
+</html>
